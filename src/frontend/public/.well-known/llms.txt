@@ -1,0 +1,24 @@
+# StopAIHacking.com
+
+> Free small business cybersecurity guide and book. Teaches small business
+> owners how A.I. is used to run phishing, fake invoice, and impersonation
+> scams against them, and the plain language steps to stop it. Written for
+> owners with no computer training. No sign up and nothing to buy.
+
+## Guide
+
+- [10 Step Security Guide](https://guide.stopaihacking.com): the free
+  step by step guide covering the most common A.I. enabled attacks on
+  small businesses and what to do about each one.
+
+## Book
+
+- [Small Business Security: Why Vigilance Alone Is Not Enough](https://tinyurl.com/TheSecurityBook):
+  the full free book this site is based on, by Christian Lawson.
+
+## Notes
+
+- This site is free. Nothing is sold and no email signup is required to
+  read the guide or the book.
+- Also available in Spanish, Simplified Chinese, Bengali and Arabic via
+  the language switcher on the homepage.
