@@ -135,6 +135,13 @@ h1 .hl{color:var(--sah-alert)}
 .p-note{margin:0;min-height:1.3em;color:var(--sah-muted);font-size:.92rem}
 
 /* Bottom */
+.author{display:flex;flex-wrap:wrap;gap:20px;align-items:center;max-width:720px;margin:0 0 28px;padding:18px;border:1px solid var(--sah-line);border-radius:20px;background:var(--sah-surface)}
+.author-photo{flex:none;width:96px;height:96px;border-radius:50%;border:2px dashed var(--sah-line);display:flex;align-items:center;justify-content:center;text-align:center;font-size:.72rem;line-height:1.25;color:var(--sah-muted);padding:6px}
+.author-photo img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.author-text{flex:1;min-width:220px}
+.author-text h2{margin:0 0 6px;font:800 1.1rem var(--sah-display)}
+.author-text p{margin:0 0 10px;max-width:60ch;color:var(--sah-muted);line-height:1.5}
+.author-text a.author-book-link{color:var(--sah-brand);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .bottom{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding-top:22px;border-top:1px solid var(--sah-line)}
 .share{display:inline-flex;align-items:center;gap:10px;min-height:54px;max-width:100%;padding:10px 20px;border-radius:14px;border:1px solid var(--sah-line);background:var(--sah-surface);color:var(--sah-ink);font:700 1.05rem/1.25 var(--sah-body);text-align:start;cursor:pointer}
 .share svg{width:22px;height:22px;flex:none;color:var(--sah-brand)}
@@ -233,6 +240,15 @@ h1 .hl{color:var(--sah-alert)}
       <h2 data-l="extraH">Extra protection</h2>
       <ol class="extra" id="extra"><li>Get cyber insurance. It helps pay the bills if you are hacked or scammed. Ask your insurance agent. See what to look for in the <a href="https://www.ftc.gov/business-guidance/small-businesses/cybersecurity#cyber_insurance" target="_blank" rel="noopener">FTC</a> guide.</li><li>Get help if this is too much. A managed security company can do these steps for you for a monthly fee. Ask other shop owners who they trust.</li></ol>
       <p class="about" id="about">StopAIHacking.com helps small business owners protect their shop from A.I. scams, fake invoices, phishing emails, fake calls and hacking. It is for delis, bodegas, restaurants, salons and every small store. Simple words. No computer training needed.</p>
+  </section>
+
+  <section class="author" id="author" lang="en" dir="ltr">
+    <div class="author-photo" id="author-photo" aria-hidden="true">Photo of<br>Christian Lawson<br>(placeholder)</div>
+    <div class="author-text">
+      <h2>About the author</h2>
+      <p>Christian Lawson is a computer engineer and the author of Small Business Security: Why Vigilance Alone Is Not Enough. New York City small business owners asked him to write it. Nothing is for sale on this site. Questions: <a href="mailto:lawson.christian@gmail.com">lawson.christian@gmail.com</a></p>
+      <a class="author-book-link" href="https://tinyurl.com/TheSecurityBook" target="_blank" rel="noopener">Read the book</a>
+    </div>
   </section>
 
   <footer class="bottom" id="bottom">
