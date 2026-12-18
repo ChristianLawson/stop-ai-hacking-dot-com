@@ -334,11 +334,11 @@ describe("landing page share-preview meta descriptions", () => {
 
 describe("book card content and behaviour", () => {
   const BOOK_URL: Record<string, string> = {
-    en: "https://tinyurl.com/TheSecurityBook",
-    es: "https://tinyurl.com/SecurityBookSpanish",
-    zh: "https://tinyurl.com/SecurityBookChinese",
-    bn: "https://tinyurl.com/SecurityBookBengali",
-    ar: "https://tinyurl.com/SecurityBookArabic",
+    en: "https://docs.google.com/document/d/13VV2Sc0hcI0aT57-PA0jHqGLtMHyiBR8AO5uN2Sv8Qw/edit",
+    es: "https://docs.google.com/document/d/156TPyJKkH2X0P7LsOa3rX9TcRZWe24PRJNMR53iLoF8/edit",
+    zh: "https://drive.google.com/file/d/1P8J3o4Rjx5Uc8-_ZCAQDKv3AxlopCXjM/view",
+    bn: "https://docs.google.com/document/d/1dMe3bD2QBTBEBw7yLg2b0uGi9xWMl99YUrR9OGcd5QM/edit",
+    ar: "https://docs.google.com/document/d/12qnpY8Ousx5uf6rnPwZRLB-CIqFIWvK6NefaZAdTR_0/edit",
   };
 
   beforeEach(() => {
@@ -1191,7 +1191,7 @@ describe("Read the full book button pinned bottom right", () => {
     expect(link?.classList.contains("btn")).toBe(true);
     expect(link?.textContent?.trim()).toBe("Read the full book");
     expect(link?.getAttribute("href")).toBe(
-      "https://tinyurl.com/TheSecurityBook",
+      "https://docs.google.com/document/d/13VV2Sc0hcI0aT57-PA0jHqGLtMHyiBR8AO5uN2Sv8Qw/edit",
     );
     expect(document.querySelectorAll("#book")).toHaveLength(1);
   });
@@ -1203,7 +1203,7 @@ describe("Read the full book button pinned bottom right", () => {
     const link = document.querySelector<HTMLAnchorElement>("a#book");
     expect(link?.textContent?.trim()).toBe("اقرأ الكتاب كاملاً");
     expect(link?.getAttribute("href")).toBe(
-      "https://tinyurl.com/SecurityBookArabic",
+      "https://docs.google.com/document/d/12qnpY8Ousx5uf6rnPwZRLB-CIqFIWvK6NefaZAdTR_0/edit",
     );
     expect(html).not.toMatch(
       /#book\.btn\{[^}]*(?:position:\s*(?:fixed|relative|absolute)|display:\s*none)/,
@@ -1296,4 +1296,40 @@ describe("For Small Business Owners line", () => {
       );
     },
   );
+});
+
+describe("trust details: author, contact, privacy and direct links", () => {
+  beforeEach(() => {
+    vi.spyOn(window.HTMLMediaElement.prototype, "pause").mockImplementation(
+      () => {},
+    );
+    localStorage.clear();
+    mountPage();
+  });
+
+  const click = (code: string) =>
+    document
+      .querySelector<HTMLButtonElement>(`#langs button[data-l='${code}']`)
+      ?.click();
+
+  for (const code of ["en", "es", "zh", "bn", "ar"]) {
+    it(`names the author, shows the contact email and the privacy line in ${code}`, () => {
+      click(code);
+      const who = document.querySelector("footer #who");
+      expect(who).not.toBeNull();
+      expect(who?.textContent).toContain("Christian Lawson");
+      const mail = who?.querySelector<HTMLAnchorElement>("a[href^='mailto:']");
+      expect(mail?.getAttribute("href")).toBe(
+        "mailto:lawson.christian@gmail.com",
+      );
+      expect(who?.querySelector("[data-t='priv']")?.textContent?.length).toBeGreaterThan(20);
+      expect(document.querySelector("#disc p")?.textContent).toContain(
+        "Christian Lawson",
+      );
+    });
+  }
+
+  it("uses no short links anywhere on the page", () => {
+    expect(html).not.toContain("tinyurl.com");
+  });
 });
