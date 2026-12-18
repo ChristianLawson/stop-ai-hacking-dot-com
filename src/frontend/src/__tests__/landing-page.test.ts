@@ -253,23 +253,10 @@ describe("landing page sub-headline and button animation baseline", () => {
     },
   );
 
-  it("makes the goGlow pulse stronger than the previous subtle glow", () => {
-    const keyframes = /@keyframes goGlow\{.*?\}\}/.exec(html)?.[0] ?? "";
-    expect(keyframes).not.toBe("");
-    // Previous ring spread was 8px; the stronger pulse spreads wider.
-    const spread = /0 0 0 (\d+)px/g;
-    const spreads = Array.from(keyframes.matchAll(spread)).map((m) =>
-      Number.parseInt(m[1] ?? "0", 10),
-    );
-    expect(Math.max(...spreads)).toBeGreaterThan(8);
-    // Previous cycle was 2.6s; the stronger pulse is faster.
-    const duration = /\.go\{[^}]*animation:\s*goGlow\s+([\d.]+)s/.exec(html);
-    expect(Number.parseFloat(duration?.[1] ?? "99")).toBeLessThan(2.6);
-    // The button also scales up at the peak of the pulse.
-    const scales = Array.from(keyframes.matchAll(/scale\(([\d.]+)\)/g)).map(
-      (m) => Number.parseFloat(m[1] ?? "1"),
-    );
-    expect(Math.max(...scales)).toBeGreaterThan(1);
+  it("keeps the green button steady, with no pulsing or growing", () => {
+    expect(html).not.toContain("@keyframes goGlow");
+    expect(/\.go\{[^}]*animation:/.test(html)).toBe(false);
+    expect(/\.go\{[^}]*scale\(/.test(html)).toBe(false);
   });
 
   it("uses a more opaque green glow colour than before in light mode", () => {
@@ -277,18 +264,6 @@ describe("landing page sub-headline and button animation baseline", () => {
     expect(Number.parseFloat(alpha?.[1] ?? "0")).toBeGreaterThan(0.45);
   });
 
-  it("keeps the green button wired to the goGlow animation", () => {
-    expect(/\.go\{[^}]*animation:\s*goGlow/.test(html)).toBe(true);
-    expect(html).toContain("@keyframes goGlow");
-  });
-
-  it("keeps a reduced-motion rule that disables the button animation", () => {
-    const block = /@media \(prefers-reduced-motion:\s*reduce\)\{.*\}/.exec(
-      html,
-    )?.[0];
-    expect(block).toBeDefined();
-    expect(block).toMatch(/\.go\{[^}]*animation:\s*none/);
-  });
 });
 
 describe("landing page share-preview meta descriptions", () => {
@@ -647,11 +622,13 @@ describe("book card pinned to the bottom of the screen", () => {
         ? "hero"
         : c.matches("section.why")
           ? "why"
-          : c.matches("aside.book")
-            ? "book"
-            : "other",
+          : c.matches("section.hacks")
+            ? "hacks"
+            : c.matches("aside.book")
+              ? "book"
+              : "other",
     );
-    expect(children).toEqual(["hero", "why", "book"]);
+    expect(children).toEqual(["hero", "why", "hacks", "book"]);
   });
 
   it("keeps the card inside the viewport so a tall open player can scroll", () => {
@@ -1332,4 +1309,49 @@ describe("trust details: author, contact, privacy and direct links", () => {
   it("uses no short links anywhere on the page", () => {
     expect(html).not.toContain("tinyurl.com");
   });
+});
+
+describe("recent attacks section", () => {
+  beforeEach(() => {
+    vi.spyOn(window.HTMLMediaElement.prototype, "pause").mockImplementation(
+      () => {},
+    );
+    localStorage.clear();
+    mountPage();
+  });
+
+  const click = (code: string) =>
+    document
+      .querySelector<HTMLButtonElement>(`#langs button[data-l='${code}']`)
+      ?.click();
+
+  it("lists six attacks, each with a month, a name, a line and a real source link", () => {
+    const items = document.querySelectorAll("#hacks .hack");
+    expect(items).toHaveLength(6);
+    for (const li of Array.from(items)) {
+      expect(li.querySelector(".hack-when")?.textContent?.trim()).not.toBe("");
+      expect(li.querySelector(".hack-org")?.textContent?.trim()).not.toBe("");
+      expect(li.querySelector(".hack-what")?.textContent?.trim()).not.toBe("");
+      const href = li.querySelector("a.hack-src")?.getAttribute("href") ?? "";
+      expect(href).toMatch(/^https:\/\//);
+      expect(href).not.toContain("tinyurl");
+    }
+  });
+
+  for (const code of ["es", "zh", "bn", "ar"]) {
+    it(`translates the section into ${code} and back to English`, () => {
+      const english = document.querySelector("#hacks .hack-what")?.textContent;
+      click(code);
+      expect(document.querySelector("#hacks h2")?.textContent).not.toBe(
+        "Recent attacks in America",
+      );
+      expect(document.querySelector("#hacks .hack-what")?.textContent).not.toBe(
+        english,
+      );
+      click("en");
+      expect(document.querySelector("#hacks .hack-what")?.textContent).toBe(
+        english,
+      );
+    });
+  }
 });
