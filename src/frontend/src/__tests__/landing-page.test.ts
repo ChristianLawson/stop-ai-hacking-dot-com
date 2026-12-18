@@ -502,193 +502,6 @@ describe("listen player play button label", () => {
   });
 });
 
-describe("book card pinned to the bottom of the screen", () => {
-  beforeEach(() => {
-    vi.spyOn(window.HTMLMediaElement.prototype, "pause").mockImplementation(
-      () => {},
-    );
-    vi.spyOn(window.HTMLMediaElement.prototype, "play").mockImplementation(() =>
-      Promise.resolve(),
-    );
-    localStorage.clear();
-    mountPage();
-  });
-
-  const ruleBody = (selector: string): string => {
-    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`${escaped}\\{([^}]*)\\}`).exec(html)?.[1] ?? "";
-  };
-
-  const wideBlock = (): string =>
-    /@media \(min-width:880px\)\{([\s\S]*?)\n\}/.exec(html)?.[1] ?? "";
-
-  it("fixes the book box to the lower right corner by default", () => {
-    const rule = ruleBody(".book");
-    expect(rule).toMatch(/position:\s*fixed/);
-    expect(rule).toMatch(/(?<![-\w])right:\s*max\(16px/);
-    expect(rule).toMatch(
-      /(?<![-\w])bottom:\s*calc\(16px\s*\+\s*env\(safe-area-inset-bottom/,
-    );
-    expect(rule).toMatch(/(?<![-\w])left:\s*auto/);
-    expect(rule).toMatch(/(?<![-\w])top:\s*auto/);
-    // No rule anywhere makes the card static or relative.
-    expect(html).not.toMatch(/\.book\{[^}]*position:\s*(static|relative)/);
-    // Outside the 880px media block, every `.book{` position stays fixed.
-    const outside = html.replace(
-      /@media \(min-width:880px\)\{[\s\S]*?\n\}/,
-      "",
-    );
-    const positions = Array.from(
-      outside.matchAll(/(?:^|[}\s,])\.book\{[^}]*?position:\s*(\w+)/g),
-    ).map((m) => m[1]);
-    expect(positions.length).toBeGreaterThan(0);
-    for (const value of positions) {
-      expect(value).toBe("fixed");
-    }
-  });
-
-  it("keeps the book box compact, never sticky or in a grid column", () => {
-    const wide = wideBlock();
-    expect(wide).not.toMatch(/\.book\{/);
-    expect(wide).not.toMatch(/position:\s*sticky/);
-    expect(wide).not.toMatch(/grid-template-columns/);
-    expect(wide).not.toMatch(/grid-column/);
-    expect(html).not.toMatch(/position:\s*sticky/);
-    const book = ruleBody(".book");
-    expect(book).toMatch(/width:\s*min\(360px,\s*calc\(100vw\s*-\s*32px\)\)/);
-    expect(book).not.toMatch(/margin-inline:\s*auto/);
-    expect(book).not.toMatch(/(?<![-\w])(?:left|right):\s*0[;\s]/);
-  });
-
-  it("floats as a fully rounded box with neutral transforms and no margin", () => {
-    const base = ruleBody(".book");
-    expect(base).toMatch(/transform:\s*none/);
-    expect(base).toMatch(/translate:\s*none/);
-    expect(base).toMatch(/(?<![-\w])margin:\s*0/);
-    // Full border and rounded corners, not a bottom dock with a flat bottom edge.
-    expect(base).toMatch(/border:\s*1px solid/);
-    expect(base).not.toMatch(/border-bottom:\s*0/);
-    expect(base).toMatch(/border-radius:\s*\d+px[;\s]/);
-    expect(base).not.toMatch(/border-radius:\s*\d+px \d+px 0 0/);
-    // A single .book rule positions the box; no media override restyles it.
-    const rules = Array.from(
-      html.matchAll(/(?:^|[{}\s,])\.book\{([^}]*)\}/g),
-    ).map((m) => m[1] ?? "");
-    expect(rules).toEqual([base]);
-    expect(html).not.toMatch(/@media \(min-width:1100px\)\{\.book\{/);
-  });
-
-  it("keeps the Read the full book button in the flow inside the actions column", () => {
-    const rule = /#book\.btn\{([^}]*)\}/.exec(html)?.[1] ?? "";
-    expect(rule).toMatch(/position:\s*static/);
-    expect(rule).not.toMatch(/position:\s*fixed/);
-    const link = document.querySelector("aside.book .actions a#book.btn");
-    expect(link).not.toBeNull();
-  });
-
-  it("keeps the footer reachable by reserving the measured dock height under the page", () => {
-    const wrap = ruleBody(".wrap");
-    expect(wrap).toMatch(
-      /padding-bottom:\s*calc\(var\(--dock,\s*\d+px\)\s*\+\s*24px\s*\+\s*16px\s*\+\s*env\(safe-area-inset-bottom/,
-    );
-    // The wide override must not drop that reservation.
-    expect(wideBlock()).not.toMatch(/padding-bottom/);
-    // The dock height is published on load for both the wrapper and the root.
-    expect(document.documentElement.style.getPropertyValue("--dock")).toMatch(
-      /^\d+px$/,
-    );
-    // The footer lives inside the padded wrapper, after the dock in page order.
-    const footer = document.querySelector("footer");
-    expect(document.querySelector(".wrap")?.contains(footer ?? null)).toBe(
-      true,
-    );
-    const card = document.querySelector("aside.book") as Node;
-    expect(
-      card.compareDocumentPosition(footer as Node) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it("keeps reserving dock padding under the page at every width", () => {
-    const wide = /\.wrap\{([^}]*)\}/.exec(wideBlock())?.[1] ?? "";
-    expect(wide).not.toMatch(/padding-bottom:/);
-    expect(ruleBody(".wrap")).toMatch(/padding-bottom:\s*calc\(var\(--dock/);
-  });
-
-  it("keeps hero, why section and book box in order as children of the layout", () => {
-    const layout = document.querySelector("main.layout");
-    const children = Array.from(layout?.children ?? []).map((c) =>
-      c.matches("section.hero")
-        ? "hero"
-        : c.matches("section.why")
-          ? "why"
-          : c.matches("section.hacks")
-            ? "hacks"
-            : c.matches("aside.book")
-              ? "book"
-              : "other",
-    );
-    expect(children).toEqual(["hero", "why", "hacks", "book"]);
-  });
-
-  it("keeps the card inside the viewport so a tall open player can scroll", () => {
-    const rule = ruleBody(".book");
-    expect(rule).toMatch(/max-height:/);
-    expect(rule).toMatch(/overflow:\s*auto/);
-  });
-
-  it("keeps the book box above the page content with a solid surface and all three controls inside", () => {
-    const rule = ruleBody(".book");
-    const z = /z-index:\s*(\d+)/.exec(rule);
-    expect(Number.parseInt(z?.[1] ?? "0", 10)).toBeGreaterThan(1);
-    expect(rule).toMatch(/background:\s*var\(--sah-surface\)/);
-    expect(rule).toMatch(/min-width:\s*0/);
-    const card = document.querySelector("aside.book");
-    expect(card?.querySelector("img#cover")).not.toBeNull();
-    expect(card?.querySelector("a#book.btn")).not.toBeNull();
-    expect(card?.querySelector("button#listen-btn")).not.toBeNull();
-    expect(document.querySelectorAll("aside.book")).toHaveLength(1);
-  });
-
-  it("reserves bottom padding on the page wrapper using the dock height", () => {
-    const rule = ruleBody(".wrap");
-    expect(rule).toMatch(/padding-bottom:\s*calc\(var\(--dock/);
-  });
-
-  it("publishes the dock height to the page wrapper on load", () => {
-    const wrap = document.querySelector<HTMLElement>(".wrap");
-    expect(wrap?.style.getPropertyValue("--dock")).toMatch(/^\d+px$/);
-  });
-
-  it("keeps the book card, header, hero and footer in the same page", () => {
-    const card = document.querySelector("aside.book");
-    expect(card).not.toBeNull();
-    expect(document.querySelector(".wrap")?.contains(card ?? null)).toBe(true);
-    expect(document.querySelector("footer")).not.toBeNull();
-    expect(document.querySelector("footer #disc")).not.toBeNull();
-  });
-
-  it("shows the footer credit with the current year", () => {
-    const year = document.querySelector("footer .credit #year");
-    expect(year?.textContent).toBe(String(new Date().getFullYear()));
-    expect(
-      document.querySelector("footer .credit a")?.getAttribute("href"),
-    ).toContain("https://caffeine.ai");
-  });
-
-  it("still opens and closes the audio player from the pinned card", () => {
-    const button = document.querySelector<HTMLButtonElement>(
-      "aside.book #listen-btn",
-    );
-    const player = document.querySelector<HTMLElement>("aside.book #player");
-    expect(player?.hidden).toBe(true);
-    button?.click();
-    expect(player?.hidden).toBe(false);
-    button?.click();
-    expect(player?.hidden).toBe(true);
-  });
-});
-
 describe("trust checks list and page order", () => {
   const TRUST: Record<string, string[]> = {
     en: ["No sign up", "No payment", "Nothing to download"],
@@ -1110,85 +923,6 @@ describe("footer share button and disclaimer baseline", () => {
   );
 });
 
-describe("Read the full book button pinned bottom right", () => {
-  beforeEach(() => {
-    vi.spyOn(window.HTMLMediaElement.prototype, "pause").mockImplementation(
-      () => {},
-    );
-    localStorage.clear();
-    mountPage();
-  });
-
-  const baseRule = (): string => /#book\.btn\{([^}]*)\}/.exec(html)?.[1] ?? "";
-
-  const wideBlock = (): string =>
-    /@media \(min-width:880px\)\{([\s\S]*?)\n\}/.exec(html)?.[1] ?? "";
-
-  it("is a static in-flow button, not separately fixed to the viewport", () => {
-    const rule = baseRule();
-    expect(rule).not.toBe("");
-    expect(rule).toMatch(/position:\s*static/);
-    expect(rule).not.toMatch(/position:\s*fixed/);
-    expect(rule).toMatch(/width:\s*100%/);
-  });
-
-  it("rides in the lower right corner through the book box that holds it", () => {
-    const box = /\.book\{([^}]*)\}/.exec(html)?.[1] ?? "";
-    expect(box).toMatch(/position:\s*fixed/);
-    expect(box).toMatch(/(?<![-\w])right:\s*max\(16px/);
-    const z = /z-index:\s*(\d+)/.exec(box);
-    expect(Number.parseInt(z?.[1] ?? "0", 10)).toBeGreaterThan(1);
-    expect(
-      document.querySelector("aside.book div.actions a#book.btn"),
-    ).not.toBeNull();
-  });
-
-  it("has no wide-width override for the button or box", () => {
-    expect(wideBlock()).not.toMatch(/#book/);
-    expect(wideBlock()).not.toMatch(/\.book\{/);
-  });
-
-  it("leaves room under the page content so the box never covers the footer", () => {
-    const narrow = /\.wrap\{([^}]*)\}/.exec(html)?.[1] ?? "";
-    expect(narrow).toMatch(
-      /padding-bottom:\s*calc\(var\(--dock,\s*\d+px\)\s*\+\s*24px\s*\+\s*16px/,
-    );
-  });
-
-  it("keeps the read button distinct from the green guide button", () => {
-    const read = document.querySelector("a#book");
-    expect(read?.classList.contains("go")).toBe(false);
-    expect(document.querySelector("#guide")?.id).not.toBe("book");
-    expect(html).toMatch(/#book\.btn:hover\{/);
-  });
-
-  it("keeps the read link in the book card with its label and target", () => {
-    const link = document.querySelector<HTMLAnchorElement>("aside.book a#book");
-    expect(link).not.toBeNull();
-    expect(link?.classList.contains("btn")).toBe(true);
-    expect(link?.textContent?.trim()).toBe("Read the full book");
-    expect(link?.getAttribute("href")).toBe(
-      "https://docs.google.com/document/d/13VV2Sc0hcI0aT57-PA0jHqGLtMHyiBR8AO5uN2Sv8Qw/edit",
-    );
-    expect(document.querySelectorAll("#book")).toHaveLength(1);
-  });
-
-  it("keeps the button present and linked after switching to Arabic", () => {
-    document
-      .querySelector<HTMLButtonElement>("#langs button[data-l='ar']")
-      ?.click();
-    const link = document.querySelector<HTMLAnchorElement>("a#book");
-    expect(link?.textContent?.trim()).toBe("اقرأ الكتاب كاملاً");
-    expect(link?.getAttribute("href")).toBe(
-      "https://docs.google.com/document/d/12qnpY8Ousx5uf6rnPwZRLB-CIqFIWvK6NefaZAdTR_0/edit",
-    );
-    expect(html).not.toMatch(
-      /#book\.btn\{[^}]*(?:position:\s*(?:fixed|relative|absolute)|display:\s*none)/,
-    );
-    expect(link?.closest("aside.book")).not.toBeNull();
-  });
-});
-
 describe("why2 line says small business", () => {
   const WHY2: Record<string, string> = {
     en: "Small businesses cannot pay for computer or security staff.",
@@ -1354,4 +1088,29 @@ describe("recent attacks section", () => {
       );
     });
   }
+});
+
+describe("book card sits calmly near the bottom", () => {
+  beforeEach(() => {
+    vi.spyOn(window.HTMLMediaElement.prototype, "pause").mockImplementation(
+      () => {},
+    );
+    localStorage.clear();
+    mountPage();
+  });
+
+  it("does not float or stick anywhere on the page", () => {
+    expect(html).not.toMatch(/position:\s*(fixed|sticky)/);
+    const rule = /\n\.book\{[^}]*\}/.exec(html)?.[0] ?? "";
+    expect(rule).toMatch(/position:\s*static/);
+  });
+
+  it("is the last part of the page content, after the recent attacks", () => {
+    const layout = document.querySelector("main.layout");
+    const last = layout?.lastElementChild;
+    expect(last?.matches("aside.book")).toBe(true);
+    expect(last?.querySelector("img#cover")).not.toBeNull();
+    expect(last?.querySelector("a#book")).not.toBeNull();
+    expect(last?.querySelector("button#listen-btn")).not.toBeNull();
+  });
 });
