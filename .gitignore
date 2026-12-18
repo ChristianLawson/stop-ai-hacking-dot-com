@@ -6,4 +6,4 @@ dist/
 .pnpm-store/
 .cache/
 .icp/
-graphify-out/
+/deployed/
